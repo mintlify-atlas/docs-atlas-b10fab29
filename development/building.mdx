@@ -1,0 +1,102 @@
+---
+title: "Building from source"
+description: "How to build Counter binaries from source for all supported platforms."
+---
+
+## Prerequisites
+
+Before building Counter, ensure you have the following tools installed:
+
+- **Go 1.23+** — [golang.org/dl](https://golang.org/dl)
+- **git** — to clone the repository
+- **make** — to run the build targets
+
+## Build workflow
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone git@github.com:andreimerlescu/counter.git
+    ```
+  </Step>
+
+  <Step title="Enter the directory">
+    ```bash
+    cd counter
+    ```
+  </Step>
+
+  <Step title="Build all targets">
+    ```bash
+    make all
+    ```
+
+    This builds four binaries into the `bin/` directory:
+
+    | Binary | Platform |
+    |--------|----------|
+    | `bin/counter-darwin-amd64` | macOS (Intel) |
+    | `bin/counter-darwin-arm64` | macOS (Apple Silicon) |
+    | `bin/counter-linux-amd64` | Linux (x86-64) |
+    | `bin/counter-linux-arm64` | Linux (ARM64) |
+  </Step>
+
+  <Step title="Install system-wide">
+    ```bash
+    make install
+    ```
+
+    Copies `bin/counter-linux-amd64` to `/usr/local/bin/counter` and sets the executable bit.
+
+    <Note>
+      `make install` installs the `linux-amd64` binary specifically. On macOS, manually copy the appropriate darwin binary instead:
+
+      ```bash
+      # macOS Intel
+      sudo cp bin/counter-darwin-amd64 /usr/local/bin/counter
+
+      # macOS Apple Silicon
+      sudo cp bin/counter-darwin-arm64 /usr/local/bin/counter
+      ```
+    </Note>
+  </Step>
+
+  <Step title="Verify the installation">
+    ```bash
+    counter -h
+    ```
+  </Step>
+</Steps>
+
+## Make targets
+
+| Target | Description |
+|--------|-------------|
+| `all` | Build binaries for all platforms (darwin/amd64, darwin/arm64, linux/amd64, linux/arm64) |
+| `install` | Copy `bin/counter-linux-amd64` to `/usr/local/bin/counter` |
+| `uninstall` / `remove` / `delete` | Remove `/usr/local/bin/counter` |
+| `run` | Run with `go run . $(ARGS)` — pass flags via `ARGS="<flags>"` |
+| `clean` | Remove `bin/` and `outputs/` directories |
+| `test` | Run the test suite |
+| `coverage` | Generate a coverage report in `outputs/` |
+| `help` | Show make help text |
+
+## Single platform build
+
+To build for a specific platform without running `make all`:
+
+```bash
+GOOS=linux GOARCH=arm64 go build -o bin/counter-linux-arm64 .
+```
+
+Set `GOOS` and `GOARCH` to any combination of the supported platforms.
+
+## Running without installing
+
+Use `make run` to execute counter directly via `go run` without producing a binary:
+
+```bash
+make run ARGS="-name test -add"
+```
+
+Any flags passed in `ARGS` are forwarded to the binary at runtime.

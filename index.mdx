@@ -1,97 +1,55 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Counter"
+description: "A lightweight Go CLI utility for managing named, filesystem-backed integer counters with environment-variable-driven access controls."
 ---
 
-## Setting up
+Counter is a single-binary Go tool that tracks integer counts as plain files on your filesystem. Create, increment, decrement, set, reset, and delete named counters from any shell script or terminal session — with built-in protection flags to lock down operations in sensitive environments.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install via `go install` or build from source for Linux and macOS
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Create your first counter and learn the basic workflow in minutes
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Command flags" icon="flag" href="/configuration/flags">
+    Full reference for every flag, shorthand, type, and default value
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Environment variables" icon="gear" href="/configuration/environment-variables">
+    Control behavior globally with environment variable overrides
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What Counter does
 
-Everything you need to create world-class documentation.
+<Steps>
+  <Step title="Store counters as files">
+    Each counter is a plain integer stored in a file under `/tmp/.counters` (or your configured directory). Files are named using a SHA-512 hash of the counter name to avoid collisions.
+  </Step>
+  <Step title="Manipulate values from the shell">
+    Add, subtract, set to an exact value, reset to zero, or delete — all from the command line with simple flags.
+  </Step>
+  <Step title="Protect operations with environment variables">
+    Set `COUNTER_NEVER_DELETE=1`, `COUNTER_NEVER_RESET=1`, or similar variables to prevent specific operations, making counters safe to use in shared or automated environments.
+  </Step>
+  <Step title="Confirm destructive actions">
+    Reset and delete require the `-yes` flag to proceed, giving you a dry-run preview before committing.
+  </Step>
+</Steps>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Key features
 
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<CardGroup cols={2}>
+  <Card title="Named counters" icon="tag" href="/usage/named-counters">
+    Identify counters by name — the tool handles file naming automatically
+  </Card>
+  <Card title="Custom counter files" icon="file" href="/usage/counter-files">
+    Point directly to any file path instead of using the name-based default
+  </Card>
+  <Card title="Confirmation flags" icon="shield-check" href="/usage/confirmation-flags">
+    Destructive operations require `-yes` to prevent accidental data loss
+  </Card>
+  <Card title="Locked-down environments" icon="lock" href="/configuration/locked-down-environments">
+    Combine environment variables to create read-only or append-only counters
+  </Card>
+</CardGroup>

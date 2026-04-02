@@ -1,0 +1,144 @@
+---
+title: "Installation"
+description: "Install the counter binary using go install, build from source with the Makefile, or try it instantly in Docker."
+---
+
+<Note>
+  Counter requires **Go 1.23 or later**. Run `go version` to confirm your installed version before proceeding.
+</Note>
+
+## Install with go install
+
+The fastest way to get the latest release:
+
+```bash
+go install github.com/andreimerlescu/counter@latest
+```
+
+Go downloads, compiles, and places the `counter` binary in your `$GOPATH/bin` (typically `~/go/bin`). Make sure that directory is on your `PATH`.
+
+### Verify the installation
+
+```bash
+counter -v
+```
+
+Expected output:
+
+```
+1.0.3
+```
+
+```bash
+counter -h
+```
+
+This prints all available flags and their defaults.
+
+## Build from source
+
+Building from source gives you control over the output binary and lets you cross-compile for any supported target.
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/andreimerlescu/counter.git
+    cd counter
+    ```
+  </Step>
+  <Step title="Build all platform targets">
+    ```bash
+    make all
+    ```
+
+    This runs `go mod tidy`, `go mod download`, formats all `.go` files with `gofmt`, then compiles binaries for all four targets into the `bin/` directory:
+
+    | Binary | Platform |
+    |---|---|
+    | `bin/counter-darwin-amd64` | macOS (Intel) |
+    | `bin/counter-darwin-arm64` | macOS (Apple Silicon) |
+    | `bin/counter-linux-amd64` | Linux (x86-64) |
+    | `bin/counter-linux-arm64` | Linux (ARM64) |
+  </Step>
+  <Step title="Install to /usr/local/bin">
+    ```bash
+    make install
+    ```
+
+    This copies `bin/counter-linux-amd64` to `/usr/local/bin/counter` and sets it executable. On non-Linux hosts, copy the correct binary manually:
+
+    ```bash
+    # macOS Apple Silicon example
+    sudo cp bin/counter-darwin-arm64 /usr/local/bin/counter
+    sudo chmod +x /usr/local/bin/counter
+    ```
+  </Step>
+  <Step title="Verify the installation">
+    ```bash
+    counter -h
+    ```
+  </Step>
+</Steps>
+
+## Two install approaches side by side
+
+<CodeGroup>
+
+```bash go install (recommended)
+go install github.com/andreimerlescu/counter@latest
+counter -v
+```
+
+```bash build from source
+git clone https://github.com/andreimerlescu/counter.git
+cd counter
+make all
+make install
+counter -v
+```
+
+</CodeGroup>
+
+## Try it in Docker
+
+If you do not have Go installed locally, use the official Go Docker image to try Counter without changing your system:
+
+<Steps>
+  <Step title="Start a Go container">
+    ```bash
+    docker run -it --rm golang:1.23.0 bash
+    ```
+  </Step>
+  <Step title="Install Counter inside the container">
+    ```bash
+    go install github.com/andreimerlescu/counter@latest
+    ```
+  </Step>
+  <Step title="Confirm it works">
+    ```bash
+    counter -v
+    counter -env
+    ```
+
+    Expected output from `counter -env`:
+
+    ```
+    COUNTER_DIR=/tmp/.counters
+    COUNTER_QUANTITY=1
+    COUNTER_USE_FORCE=false
+    COUNTER_NEVER_ADD=false
+    COUNTER_NEVER_RESET=false
+    COUNTER_NEVER_DELETE=false
+    COUNTER_NEVER_SET_TO=false
+    COUNTER_NEVER_SUBTRACT=false
+    ```
+  </Step>
+</Steps>
+
+<Note>
+  The Docker container is ephemeral — any counters you create inside it are lost when you exit. This is useful for exploration only.
+</Note>
+
+## Next steps
+
+With Counter installed, move on to the [Quickstart](/quickstart) to create your first counter and run through the core workflow.

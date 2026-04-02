@@ -1,0 +1,87 @@
+---
+title: "Introduction"
+description: "Counter is a single-binary Go CLI tool that stores integer counters as plain files on your filesystem — no database, no daemon, no external dependencies."
+---
+
+Counter gives you named, persistent integer counters you can increment, decrement, set, reset, and delete directly from the shell. It is designed for scripting, automation, and any situation where you need a lightweight counter that survives across process invocations.
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install via `go install` or build from source for Linux and macOS
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Create your first counter and run through the full workflow in minutes
+  </Card>
+  <Card title="Command flags" icon="flag" href="/configuration/flags">
+    Full reference for every flag, shorthand, type, and default value
+  </Card>
+  <Card title="Environment variables" icon="gear" href="/configuration/environment-variables">
+    Control behavior globally with environment variable overrides
+  </Card>
+</CardGroup>
+
+## What Counter is
+
+Counter is a single Go binary with **no external dependencies** — the `go.mod` file declares only the standard library. You run it, give it a name, and it reads or writes an integer stored on disk. That is the entire model.
+
+- **Version:** 1.0.3
+- **License:** Apache-2.0
+- **Source:** [github.com/andreimerlescu/counter](https://github.com/andreimerlescu/counter)
+
+## Key value propositions
+
+### Named counters
+
+Identify each counter by a human-readable name (`-name subscribers`). Counter translates the name to a safe filename automatically — you never manage filenames directly.
+
+### Environment-variable-driven access controls
+
+A set of `COUNTER_NEVER_*` environment variables lets you restrict what operations are allowed in a given shell session or environment:
+
+| Variable | Effect |
+|---|---|
+| `COUNTER_NEVER_ADD` | Block increment operations |
+| `COUNTER_NEVER_SUBTRACT` | Block decrement operations |
+| `COUNTER_NEVER_RESET` | Block reset to zero |
+| `COUNTER_NEVER_DELETE` | Block file deletion |
+| `COUNTER_NEVER_SET_TO` | Block explicit value assignment |
+| `COUNTER_ALWAYS_YES` | Auto-confirm destructive operations |
+
+Set any of these to `1` to activate the restriction. This makes it straightforward to create append-only or read-only counters in automated pipelines.
+
+### Confirmation for destructive operations
+
+`-reset` and `-delete` require the `-yes` flag before they execute. Without it, Counter prints a preview message and exits with a non-zero status. This gives you a built-in dry-run on every destructive command.
+
+## Counter file storage
+
+Counter stores each named counter as a plain text file containing a single integer. Files live in the counter directory (`/tmp/.counters` by default, overridable with `-dir` or `COUNTER_DIR`).
+
+Each filename is derived from the counter name using a SHA-512 hash, then sliced into a short unique segment:
+
+```
+/tmp/.counters/.named.<hash-slice>.counter
+```
+
+For example, a counter named `subscribers` produces a file like:
+
+```
+/tmp/.counters/.named.d0f7111ea4066b9f7cd0f5dd.counter
+```
+
+You never need to know the filename — `counter -name subscribers` handles the lookup. After a write, Counter sets the file to read-only to prevent accidental modification outside the tool.
+
+<Note>
+  The counter directory must exist before Counter can use it. Pass `-F` (or set `COUNTER_USE_FORCE=1`) to have Counter create the directory automatically on first use.
+</Note>
+
+## Feature summary
+
+- Read, increment, decrement, set, reset, and delete named counters
+- Configurable counter directory (`-dir` / `COUNTER_DIR`)
+- Per-operation quantity control (`-q` / `COUNTER_QUANTITY`)
+- Direct file addressing with `-file` as an alternative to `-name`
+- Symlink resolution for both the file and directory paths
+- Immutable-style file protection after each write
+- No runtime dependencies — ships as a single static binary
+- Supports `darwin/amd64`, `darwin/arm64`, `linux/amd64`, `linux/arm64`

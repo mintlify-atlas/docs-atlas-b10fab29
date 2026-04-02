@@ -1,0 +1,84 @@
+---
+title: "Benchmarks"
+description: "Performance characteristics of Counter's core operations."
+---
+
+## Running benchmarks
+
+<CodeGroup>
+
+```bash All benchmarks
+go test -bench=. ./...
+```
+
+```bash Single benchmark with memory stats
+go test -bench=BenchmarkWriteCounter -benchmem ./...
+```
+
+</CodeGroup>
+
+<Tip>
+  Pass `-count=5` to run each benchmark five times and average the results, reducing noise from system load variation:
+
+  ```bash
+  go test -bench=. -count=5 ./...
+  ```
+</Tip>
+
+## Reference results
+
+Measured on an Intel Xeon W-3245 @ 3.20GHz running Linux (amd64):
+
+```
+goos: linux
+goarch: amd64
+pkg: github.com/andreimerlescu/countable
+cpu: Intel(R) Xeon(R) W-3245 CPU @ 3.20GHz
+BenchmarkWriteCounter-9           462278    2263 ns/op
+BenchmarkReadCounter-9            243709    4764 ns/op
+BenchmarkGenerateCounterFileName-9  1956519    613.6 ns/op
+BenchmarkEnsureDir-9               67927   17570 ns/op
+BenchmarkResolveSymlink-9          180133    6361 ns/op
+```
+
+## Benchmark descriptions
+
+### `BenchmarkWriteCounter`
+
+Measures the time for a single call to `writeCounter()`, which formats an `int64` value as a string, writes it to a file, and sets the file to read-only.
+
+**Result: ~2.3 µs per operation.** Fast enough for per-request counters in shell scripts and automation pipelines.
+
+### `BenchmarkReadCounter`
+
+Measures the time for a single call to `readCounter()`, which opens a file, reads its contents, trims whitespace, and parses the string as `int64`.
+
+**Result: ~4.8 µs per operation.** Slightly slower than writes due to the file read and string parse round-trip.
+
+### `BenchmarkGenerateCounterFileName`
+
+Measures the time to compute a counter filename from a string using `generateCounterFileName()`, which computes a SHA-512 hash, hex-encodes it, and slices out the filename segments.
+
+**Result: ~0.6 µs per operation.** The SHA-512 computation and slice operations are inexpensive for typical counter name lengths.
+
+### `BenchmarkEnsureDir`
+
+Measures the time for `ensureDir()` to stat a directory path and create it if it does not exist (`os.MkdirAll`).
+
+**Result: ~17.6 µs per operation.** This is the slowest operation in the suite because each iteration removes and recreates the directory, exercising the filesystem `stat` and `mkdir` syscalls.
+
+### `BenchmarkResolveSymlink`
+
+Measures the time for `resolveSymlink()` to evaluate a symbolic link to its real path via `filepath.EvalSymlinks()`.
+
+**Result: ~6.4 µs per operation.** Reflects the cost of filesystem path traversal for symlink resolution.
+
+## Summary
+
+| Operation | Time per op | Notes |
+|-----------|------------|-------|
+| `writeCounter` | ~2.3 µs | Includes file write + chmod |
+| `readCounter` | ~4.8 µs | Includes file read + int64 parse |
+| `generateCounterFileName` | ~0.6 µs | SHA-512 hash + slice operations |
+| `ensureDir` | ~17.6 µs | Stat + MkdirAll syscalls |
+| `resolveSymlink` | ~6.4 µs | Filesystem path traversal |

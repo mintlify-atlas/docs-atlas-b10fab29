@@ -1,80 +1,225 @@
 ---
 title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+description: "Create your first counter, increment it, set it to a specific value, and delete it — all in under five minutes."
 ---
 
-## Get started in three steps
+This guide walks you through the complete counter lifecycle using the `subscribers` counter as a running example. Every command shown here produces real output taken from the tool.
 
-Get your documentation site running locally and make your first customization.
+<Steps>
+  <Step title="Install Counter">
+    If you have not installed Counter yet, run:
 
-### Step 1: Set up your local environment
+    ```bash
+    go install github.com/andreimerlescu/counter@latest
+    ```
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    See the [Installation guide](/installation) for build-from-source and Docker options.
+  </Step>
 
-### Step 2: Deploy your changes
+  <Step title="Create the counters directory">
+    Counter stores files in `/tmp/.counters` by default. That directory does not exist until you create it. Pass `-F` (force) on first use and Counter creates it for you:
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    ```bash
+    counter -name subscribers -F
+    ```
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    Output:
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    ```
+    0
+    ```
 
-### Step 3: Go live
+    Counter created the directory, initialized the counter to `0`, and printed the current value.
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    <Tip>
+      Add `export COUNTER_USE_FORCE=1` to your shell profile (`~/.bashrc` or `~/.zshrc`) so you never need to pass `-F` manually. See the tip at the bottom of this page for a recommended shell profile setup.
+    </Tip>
+  </Step>
+
+  <Step title="Read the counter">
+    Call Counter with just a name to read the current value:
+
+    ```bash
+    counter -name subscribers
+    ```
+
+    Output:
+
+    ```
+    0
+    ```
+
+    If the counter file does not exist yet, Counter returns `0` without error.
+  </Step>
+
+  <Step title="Increment the counter">
+    Use `-add` to add `1` (the default quantity) to the counter:
+
+    ```bash
+    counter -name subscribers -add
+    ```
+
+    Output:
+
+    ```
+    1
+    ```
+
+    Counter prints the new value after every write operation.
+  </Step>
+
+  <Step title="Decrement the counter">
+    Use `-sub` to subtract `1` from the counter:
+
+    ```bash
+    counter -name subscribers -sub
+    ```
+
+    Output:
+
+    ```
+    0
+    ```
+  </Step>
+
+  <Step title="Set the counter to a specific value">
+    Use `-set` with an integer to jump to any value directly:
+
+    ```bash
+    counter -name subscribers -set 20
+    ```
+
+    Output:
+
+    ```
+    20
+    ```
+
+    <Note>
+      `-set 0` is ignored because `0` is the flag's default value. Use `-reset -yes` to set a counter back to zero.
+    </Note>
+  </Step>
+
+  <Step title="Reset the counter to zero">
+    Use `-reset` to set the counter back to `0`. This is a destructive operation and requires `-yes` to confirm:
+
+    ```bash
+    counter -name subscribers -reset
+    ```
+
+    Output without `-yes`:
+
+    ```
+    will reset counter subscribers to 0 after you re-run with -yes
+    ```
+
+    Run again with confirmation:
+
+    ```bash
+    counter -name subscribers -reset -yes
+    ```
+
+    Output:
+
+    ```
+    0
+    ```
+
+    <Note>
+      Without `-yes`, Counter prints a preview and exits with a non-zero status code. This acts as a built-in dry run. The same confirmation behavior applies to `-delete`.
+    </Note>
+  </Step>
+
+  <Step title="Delete the counter">
+    Use `-delete` to remove the counter file. Like reset, this requires `-yes`:
+
+    ```bash
+    counter -name subscribers -delete
+    ```
+
+    Output without `-yes`:
+
+    ```
+    deleting counter subscribers (0) when you re-run with -yes
+    ```
+
+    Run again with confirmation:
+
+    ```bash
+    counter -name subscribers -delete -yes
+    ```
+
+    Output:
+
+    ```
+    counter subscribers deleted
+    ```
+
+    After deletion, reading the counter again returns `0` — Counter treats a missing file as a zero counter:
+
+    ```bash
+    counter -name subscribers
+    ```
+
+    ```
+    0
+    ```
+  </Step>
+</Steps>
+
+## Full session example
+
+Here is the complete workflow from the README in a single terminal session:
+
+```bash
+[q@localhost]~% counter -name subscribers -F
+0
+[q@localhost]~% counter -name subscribers
+0
+[q@localhost]~% counter -name subscribers -add
+1
+[q@localhost]~% counter -name subscribers -sub
+0
+[q@localhost]~% counter -name subscribers -set 20
+20
+[q@localhost]~% counter -name subscribers -reset
+will reset counter subscribers to 0 after you re-run with -yes
+[q@localhost]~% counter -name subscribers -reset -yes
+0
+[q@localhost]~% counter -name subscribers
+0
+[q@localhost]~% counter -name subscribers -delete
+deleting counter subscribers (0) when you re-run with -yes
+[q@localhost]~% counter -name subscribers -delete -yes
+counter subscribers deleted
+```
+
+## Recommended shell profile setup
+
+<Tip>
+  Add these lines to your `~/.bashrc` or `~/.zshrc` to configure Counter for everyday use:
+
+  ```bash
+  export COUNTER_DIR="$HOME/.counters"
+  export COUNTER_USE_FORCE=1
+  ```
+
+  `COUNTER_DIR` moves counters out of `/tmp` so they persist across reboots. `COUNTER_USE_FORCE=1` removes the need to pass `-F` on first use. Reload your shell with `source ~/.bashrc` (or `~/.zshrc`) after saving.
+</Tip>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Command flags" icon="flag" href="/configuration/flags">
+    Full reference for every flag, its shorthand, type, and default value
+  </Card>
+  <Card title="Environment variables" icon="gear" href="/configuration/environment-variables">
+    Lock down operations globally with `COUNTER_NEVER_*` variables
+  </Card>
+  <Card title="Named counters" icon="tag" href="/usage/named-counters">
+    Understand how counter names map to files on disk
+  </Card>
+  <Card title="Locked-down environments" icon="lock" href="/configuration/locked-down-environments">
+    Create append-only or read-only counters for automated pipelines
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

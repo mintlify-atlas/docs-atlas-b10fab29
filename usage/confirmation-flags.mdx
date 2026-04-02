@@ -1,0 +1,125 @@
+---
+title: "Confirmation flags"
+description: "How -yes protects destructive operations and how to skip confirmation in automated pipelines."
+---
+
+Two operations permanently modify or remove counter data: `-reset` and `-delete`. Both require the `-yes` flag to execute. Without it, `counter` prints a descriptive warning and exits with code `1` — a safe dry-run that lets you preview what would happen.
+
+<Warning>
+  When confirmation is needed and `-yes` is not provided, `counter` exits with code `1`. Any script that does not check this exit code may silently continue after a no-op.
+</Warning>
+
+## Dry-run behavior
+
+### Reset without `-yes`
+
+```bash
+counter -name subscribers -reset
+# will reset counter subscribers to 0 after you re-run with -yes
+# (exits with code 1)
+```
+
+### Delete without `-yes`
+
+```bash
+counter -name subscribers -delete
+# deleting counter subscribers (42) when you re-run with -yes
+# (exits with code 1)
+```
+
+The delete message includes the current counter value so you know what would be lost.
+
+## Executing destructive operations
+
+Add `-yes` to confirm and actually run the operation.
+
+### Reset with `-yes`
+
+```bash
+counter -name subscribers -reset -yes
+# 0
+```
+
+### Delete with `-yes`
+
+```bash
+counter -name subscribers -delete -yes
+# counter subscribers deleted
+```
+
+After deletion, reading the counter again returns `0` (the file is recreated on next write):
+
+```bash
+counter -name subscribers
+# 0
+```
+
+## Full example session
+
+```bash
+export COUNTER_USE_FORCE=1
+
+counter -name subscribers -set 42
+# 42
+
+# Dry run — no change
+counter -name subscribers -reset
+# will reset counter subscribers to 0 after you re-run with -yes
+
+counter -name subscribers
+# 42  (unchanged)
+
+# Confirmed reset
+counter -name subscribers -reset -yes
+# 0
+
+# Dry run delete
+counter -name subscribers -delete
+# deleting counter subscribers (0) when you re-run with -yes
+
+# Confirmed delete
+counter -name subscribers -delete -yes
+# counter subscribers deleted
+```
+
+## Skipping confirmation with `COUNTER_ALWAYS_YES`
+
+Set `COUNTER_ALWAYS_YES=1` to make every invocation behave as if `-yes` were passed. This is intended for CI pipelines and automated scripts where interactive confirmation is not possible.
+
+```bash
+export COUNTER_ALWAYS_YES=1
+
+counter -name subscribers -reset
+# 0  (no prompt, resets immediately)
+
+counter -name subscribers -delete
+# counter subscribers deleted
+```
+
+<Tip>
+  Set `COUNTER_ALWAYS_YES=1` in your CI environment variables or pipeline configuration rather than in committed scripts. This keeps the flag out of source control and makes it easy to disable for local development.
+</Tip>
+
+## Real-world pipeline example
+
+The following script increments a deploy counter, then cleans it up at the end of the job using `COUNTER_ALWAYS_YES=1`:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+export COUNTER_DIR="/var/lib/deploy/.counters"
+export COUNTER_USE_FORCE=1
+
+# Increment the deploy counter at the start of the job
+counter -name deploys -add
+
+echo "Deploy #$(counter -name deploys) starting..."
+
+# ... deploy steps here ...
+
+echo "Deploy complete. Cleaning up counter."
+COUNTER_ALWAYS_YES=1 counter -name deploys -delete
+```
+
+This pattern ensures the counter is always removed even when `-yes` is not set globally, by scoping `COUNTER_ALWAYS_YES=1` to a single command.

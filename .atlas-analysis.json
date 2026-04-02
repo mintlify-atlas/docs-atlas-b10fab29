@@ -1,0 +1,87 @@
+{
+  "projectType": "cli-tool",
+  "projectName": "Counter",
+  "projectDescription": "A lightweight Go CLI utility for managing named, filesystem-backed integer counters with environment-variable-driven access controls.",
+  "theme": "luma",
+  "primaryColor": "#2563EB",
+  "lightColor": "#DBEAFE",
+  "darkColor": "#1E3A5F",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Using Counter",
+            "pages": [
+              "usage/basic-operations",
+              "usage/named-counters",
+              "usage/counter-files",
+              "usage/confirmation-flags"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/flags",
+              "configuration/environment-variables",
+              "configuration/locked-down-environments"
+            ]
+          },
+          {
+            "group": "Development",
+            "pages": [
+              "development/building",
+              "development/testing",
+              "development/benchmarks"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Named counters stored as plain files on the filesystem",
+    "Add, subtract, set, reset, and delete operations",
+    "Environment variable overrides for access control (never-add, never-subtract, never-reset, never-delete, never-set-to)",
+    "Confirmation flag (-yes) required for destructive operations",
+    "Force flag (-F) to auto-create missing directories",
+    "SHA-512 based counter file naming for collision avoidance",
+    "Symlink resolution for counter directories and files",
+    "Quantity flag (-q) to adjust increment/decrement step size",
+    "Cross-platform binaries (Linux/macOS, amd64/arm64)",
+    "Overflow protection clamped to math.MaxInt64 / math.MinInt64"
+  ],
+  "publicApiSurface": [
+    "counter -name <name>",
+    "counter -add / -a",
+    "counter -sub / -s",
+    "counter -set <int64> / -S <int64>",
+    "counter -reset / -R",
+    "counter -delete / -D",
+    "counter -yes",
+    "counter -force / -F",
+    "counter -quantity <int64> / -q <int64>",
+    "counter -dir <path> / -d <path>",
+    "counter -file <path> / -f <path>",
+    "counter -env",
+    "counter -version / -v",
+    "COUNTER_DIR",
+    "COUNTER_QUANTITY",
+    "COUNTER_USE_FORCE",
+    "COUNTER_ALWAYS_YES",
+    "COUNTER_NEVER_ADD",
+    "COUNTER_NEVER_SUBTRACT",
+    "COUNTER_NEVER_RESET",
+    "COUNTER_NEVER_DELETE",
+    "COUNTER_NEVER_SET_TO"
+  ]
+}

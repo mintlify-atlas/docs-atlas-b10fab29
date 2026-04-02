@@ -1,0 +1,134 @@
+---
+title: "Basic operations"
+description: "Overview of every counter operation: read, add, subtract, set, reset, and delete."
+---
+
+`counter` supports six core operations. All of them require either `-name` or `-file` to identify which counter to act on. When no action flag is given, `counter` simply prints the current value.
+
+<Tabs>
+  <Tab title="Read & Write">
+    ## Read
+
+    Omit all action flags to print the current value. If the counter file does not exist yet, `0` is returned.
+
+    ```bash
+    counter -name subscribers
+    # 0
+    ```
+
+    ## Add
+
+    Use `-add` (or `-a`) to increment the counter by 1. Use `-q` to increment by a custom amount.
+
+    ```bash
+    counter -name subscribers -add
+    # 1
+
+    counter -name subscribers -add
+    # 2
+
+    # Add by a custom quantity
+    counter -name subscribers -add -q 10
+    # 12
+    ```
+
+    ## Subtract
+
+    Use `-sub` (or `-s`) to decrement the counter by 1. Use `-q` to subtract a custom amount.
+
+    ```bash
+    counter -name subscribers -sub
+    # 11
+
+    counter -name subscribers -sub -q 5
+    # 6
+    ```
+
+    ## Set
+
+    Use `-set <value>` (or `-S <value>`) to set the counter to an exact `int64` value.
+
+    ```bash
+    counter -name subscribers -set 1000
+    # 1000
+
+    counter -name subscribers -add
+    # 1001
+
+    counter -name subscribers -sub
+    # 1000
+    ```
+
+    <Warning>
+      `-set 0` is silently ignored because `0` is the flag's default value and cannot be distinguished from an unset flag. To set a counter to `0`, use `-reset -yes` instead.
+    </Warning>
+  </Tab>
+  <Tab title="Destructive">
+    ## Reset
+
+    Use `-reset` (or `-R`) to set the counter back to `0`. This operation requires `-yes` confirmation.
+
+    ```bash
+    # Without -yes: dry-run warning, exits with code 1
+    counter -name subscribers -reset
+    # will reset counter subscribers to 0 after you re-run with -yes
+
+    # With -yes: actually resets
+    counter -name subscribers -reset -yes
+    # 0
+    ```
+
+    ## Delete
+
+    Use `-delete` (or `-D`) to permanently remove the counter file. This operation requires `-yes` confirmation.
+
+    ```bash
+    # Without -yes: dry-run warning, exits with code 1
+    counter -name subscribers -delete
+    # deleting counter subscribers (0) when you re-run with -yes
+
+    # With -yes: file is removed
+    counter -name subscribers -delete -yes
+    # counter subscribers deleted
+
+    # Reading after deletion returns 0 (counter is recreated fresh)
+    counter -name subscribers
+    # 0
+    ```
+  </Tab>
+</Tabs>
+
+## Environment info
+
+Run `counter -env` to inspect the active configuration values, including all environment variable overrides:
+
+```bash
+counter -env
+# COUNTER_USE_FORCE=false
+# COUNTER_NEVER_ADD=false
+# COUNTER_NEVER_RESET=false
+# COUNTER_NEVER_DELETE=false
+# COUNTER_NEVER_SET_TO=false
+# COUNTER_NEVER_SUBTRACT=false
+# COUNTER_DIR=/tmp/.counters
+# COUNTER_QUANTITY=1
+```
+
+## Flag reference
+
+| Short | Long          | Type    | Default | Description                             |
+|-------|---------------|---------|---------|-----------------------------------------|
+| `-a`  | `-add`        | bool    | false   | Increment by `-q` (default 1)           |
+| `-s`  | `-sub`        | bool    | false   | Decrement by `-q` (default 1)           |
+| `-S`  | `-set`        | int64   | 0       | Set to exact value (0 is ignored)       |
+| `-R`  | `-reset`      | bool    | false   | Set to 0, requires `-yes`               |
+| `-D`  | `-delete`     | bool    | false   | Remove counter file, requires `-yes`    |
+| `-q`  | `-quantity`   | int64   | 1       | Quantity used by `-add` and `-sub`      |
+| `-n`  | `-name`       | string  | —       | Counter name                            |
+| `-f`  | `-file`       | string  | —       | Direct path to counter file             |
+| `-d`  | `-dir`        | string  | `/tmp/.counters` | Directory for counter files  |
+| `-F`  | `-force`      | bool    | false   | Create missing directories              |
+
+<Note>
+  Integer overflow is handled automatically. If an `-add` operation would exceed `math.MaxInt64`, the counter is clamped to `math.MaxInt64`. Likewise, `-sub` clamps to `math.MinInt64`. Values are never silently wrapped around.
+</Note>

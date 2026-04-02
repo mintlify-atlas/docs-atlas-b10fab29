@@ -1,0 +1,134 @@
+---
+title: "Command flags"
+description: "Complete reference for all Counter CLI flags, grouped by purpose."
+---
+
+Counter accepts both short (`-a`) and long (`-add`) forms for most flags. Short and long forms are aliases — they set the same underlying variable.
+
+## Targeting a counter
+
+These flags tell Counter which counter to read or modify.
+
+<ParamField path="-name" type="string" default="">
+  Name of the counter. Counter derives a unique filename from this name using SHA-512 hashing, stored inside the counter directory. Alias: `-n`.
+</ParamField>
+
+<ParamField path="-dir" type="string" default="/tmp/.counters">
+  Directory where counter files are saved. Accepts relative, absolute, and symlink paths. Alias: `-d`.
+</ParamField>
+
+<ParamField path="-file" type="string" default="">
+  Direct path to a counter file. When set alongside `-name`, the name takes precedence for constructing the full path. Accepts relative, absolute, and symlink paths. Alias: `-f`.
+</ParamField>
+
+## Operations
+
+These flags control what action is performed on the counter.
+
+<ParamField path="-add" type="boolean" default="false">
+  Add `-quantity` (default 1) to the counter. Silently skipped if `COUNTER_NEVER_ADD=1`. Alias: `-a`.
+</ParamField>
+
+<ParamField path="-sub" type="boolean" default="false">
+  Subtract `-quantity` (default 1) from the counter. Silently skipped if `COUNTER_NEVER_SUBTRACT=1`. Alias: `-s`.
+</ParamField>
+
+<ParamField path="-set" type="int64" default="0">
+  Set the counter to a specific value. A value of `0` is ignored — use `-reset -yes` to zero a counter instead. Alias: `-S`.
+</ParamField>
+
+<ParamField path="-reset" type="boolean" default="false">
+  Reset the counter to `0`. Requires `-yes` to confirm. Blocked if `COUNTER_NEVER_RESET=1`. Alias: `-R`.
+</ParamField>
+
+<ParamField path="-delete" type="boolean" default="false">
+  Delete the counter file from disk. Requires `-yes` to confirm. Blocked if `COUNTER_NEVER_DELETE=1`. Alias: `-D`.
+</ParamField>
+
+<ParamField path="-quantity" type="int64" default="1">
+  Amount to add or subtract per operation. Valid range: `math.MinInt64` to `math.MaxInt64`. Alias: `-q`.
+</ParamField>
+
+## Modifiers
+
+<ParamField path="-force" type="boolean" default="false">
+  Create the counter directory if it does not already exist (equivalent to `mkdir -p`). Without this flag, Counter exits with an error if the directory is missing. Alias: `-F`.
+</ParamField>
+
+<ParamField path="-yes" type="boolean" default="false">
+  Confirm destructive operations. Required by `-reset` and `-delete`. Can be set permanently via `COUNTER_ALWAYS_YES=1`.
+</ParamField>
+
+## Informational
+
+<ParamField path="-version" type="boolean" default="false">
+  Print the current version (`1.0.3`) and exit. Takes effect before environment variables are loaded. Alias: `-v`.
+</ParamField>
+
+<ParamField path="-env" type="boolean" default="false">
+  Print the resolved value of every `COUNTER_*` environment variable and exit. Useful for verifying your shell configuration.
+</ParamField>
+
+<ParamField path="-usage" type="boolean" default="false">
+  Print an extended usage reference table and a real-world example session, then exit.
+</ParamField>
+
+<ParamField path="-help" type="boolean" default="false">
+  Print the standard Go flag help listing and exit. Alias: `-h`.
+</ParamField>
+
+---
+
+## Shorthand equivalence
+
+Every short flag and its long counterpart set the same variable. You can use either form interchangeably:
+
+| Short | Long |
+|-------|------|
+| `-a`  | `-add` |
+| `-s`  | `-sub` |
+| `-S`  | `-set` |
+| `-R`  | `-reset` |
+| `-D`  | `-delete` |
+| `-F`  | `-force` |
+| `-q`  | `-quantity` |
+| `-v`  | `-version` |
+| `-n`  | `-name` |
+| `-d`  | `-dir` |
+| `-f`  | `-file` |
+| `-h`  | `-help` |
+
+## Example
+
+Add 5 to a counter named `subscribers`:
+
+```bash
+counter -name subscribers -add -q 5
+```
+
+A longer session combining multiple flags:
+
+```bash
+# First run: directory doesn't exist yet, use -force to create it
+counter -name subscribers -force
+# 0
+
+counter -name subscribers -add -q 5
+# 5
+
+counter -name subscribers -add -q 5
+# 10
+
+counter -name subscribers -set 1000
+# 1000
+
+counter -name subscribers -reset -yes
+# 0
+
+counter -name subscribers -delete -yes
+# counter subscribers deleted
+```
+
+<Note>
+  Passing `-set 0` is silently ignored. The value `0` is the sentinel used to detect that `-set` was not provided. To zero a counter, use `-reset -yes` instead.
+</Note>

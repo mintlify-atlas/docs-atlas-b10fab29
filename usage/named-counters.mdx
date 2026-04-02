@@ -1,0 +1,107 @@
+---
+title: "Named counters"
+description: "Use -name to create and manage multiple independent counters, each stored as a separate file."
+---
+
+The `-name` flag (short: `-n`) is the primary way to identify a counter. Each unique name maps to a separate file on disk, so counters never interfere with each other.
+
+```bash
+counter -name subscribers -add
+# 1
+
+counter -name pageviews -add
+# 1
+
+counter -name subscribers
+# 1  (unaffected by pageviews operations)
+```
+
+<Tip>
+  Use descriptive, purpose-driven names such as `subscribers`, `page_views`, or `daily_logins`. Clear names make shell scripts and log output easier to read.
+</Tip>
+
+## How file names are generated
+
+You never interact with the underlying file name directly. `counter` derives it from the name you provide using a SHA-512 hash, then extracts a short segment to form the file name:
+
+```
+.named.<hash_slice>.counter
+```
+
+For example, `-name myCounter` produces a file named `.named.893e3b29586bf2531a893d15.counter` inside the counter directory.
+
+The relevant code from `counter.go`:
+
+```go
+func generateCounterFileName(name string) string {
+    hash := sha512.Sum512([]byte(name))
+    x := hex.EncodeToString(hash[:])
+    y := x[96:99] + x[39:45] + x[63:69] + x[93:99] + x[69:72]
+    return fmt.Sprintf(".named.%s.counter", y)
+}
+```
+
+<Note>
+  Counter names are case-sensitive. `Subscribers` and `subscribers` are two different counters because SHA-512 is applied directly to the raw string.
+</Note>
+
+## Multi-counter session example
+
+The following session demonstrates two independent named counters running side-by-side:
+
+```bash
+export COUNTER_USE_FORCE=1
+
+counter -name subscribers -add
+# 1
+counter -name subscribers -add
+# 2
+
+counter -name pageviews -add
+# 1
+counter -name pageviews -add
+# 2
+counter -name pageviews -add
+# 3
+
+# Each counter maintains its own state
+counter -name subscribers
+# 2
+counter -name pageviews
+# 3
+
+counter -name subscribers -set 1000
+# 1000
+
+counter -name pageviews
+# 3  (unchanged)
+```
+
+## Organizing counters with `-dir`
+
+By default, counter files are stored in `/tmp/.counters`. Use `-dir` (or `-d`) to store them in a different directory. The `-force` flag (or `-F`) creates the directory if it does not exist.
+
+```bash
+counter -name subscribers -dir /home/alice/.counters -force -add
+# 1
+```
+
+All subsequent commands for the same name must use the same `-dir` to reference the correct file.
+
+## Using `COUNTER_DIR`
+
+Set the `COUNTER_DIR` environment variable to avoid passing `-dir` on every invocation:
+
+```bash
+export COUNTER_DIR="/home/alice/.counters"
+export COUNTER_USE_FORCE=1
+
+counter -name subscribers -add
+# 1
+counter -name subscribers -add
+# 2
+counter -name pageviews
+# 0
+```
+
+This is the recommended approach for scripts and persistent shell sessions.

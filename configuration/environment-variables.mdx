@@ -1,0 +1,159 @@
+---
+title: "Environment variables"
+description: "Configure Counter globally using environment variables to set defaults and enforce restrictions."
+---
+
+Counter reads a set of `COUNTER_*` environment variables to configure its behavior. These variables let you set persistent defaults for your shell session or system without repeating flags on every invocation.
+
+## How environment variables are applied
+
+<Note>
+  Environment variables are loaded **after** `flag.Parse()` runs. This means env vars override the compiled-in defaults — but they also override any CLI flags you passed on the same invocation for `dir`, `quantity`, and `force`. The only exception is `-version`: it is evaluated before `handleEnvironment()` and exits immediately.
+
+  The `COUNTER_NEVER_*` guards always win, regardless of any CLI flags.
+</Note>
+
+Concretely:
+
+```bash
+# COUNTER_DIR overrides -dir, even if -dir was passed explicitly
+export COUNTER_DIR=/var/counters
+counter -name hits -dir /tmp/.counters -add
+# Counter is written to /var/counters, not /tmp/.counters
+```
+
+## Variables
+
+<ParamField path="COUNTER_DIR" type="string" default="unset">
+  Path to the directory where counter files are stored. Overrides the `-dir` flag default of `/tmp/.counters`. Accepts any valid directory path (relative, absolute, or symlink).
+</ParamField>
+
+<ParamField path="COUNTER_QUANTITY" type="int64" default="unset">
+  Default quantity used for `-add` and `-sub` operations. Overrides the `-quantity` flag default of `1`. Valid range: `math.MinInt64` to `math.MaxInt64`. Invalid integers cause Counter to print an error and exit with code 1.
+</ParamField>
+
+<ParamField path="COUNTER_USE_FORCE" type="string" default="unset">
+  Set to `1` to automatically create the counter directory if it does not exist. Equivalent to passing `-force` on every invocation.
+</ParamField>
+
+<ParamField path="COUNTER_ALWAYS_YES" type="string" default="unset">
+  Set to `1` to auto-confirm destructive operations (`-reset`, `-delete`). Equivalent to passing `-yes` on every invocation.
+</ParamField>
+
+<ParamField path="COUNTER_NEVER_ADD" type="string" default="unset">
+  Set to `1` to disable add operations. When set, `-add` silently returns the current counter value without modifying it.
+</ParamField>
+
+<ParamField path="COUNTER_NEVER_SUBTRACT" type="string" default="unset">
+  Set to `1` to disable subtract operations. When set, `-sub` silently returns the current counter value without modifying it.
+</ParamField>
+
+<ParamField path="COUNTER_NEVER_RESET" type="string" default="unset">
+  Set to `1` to disable reset operations. Attempting `-reset` exits with:
+  ```
+  Error: reset operation is disabled by the environment variable
+  ```
+</ParamField>
+
+<ParamField path="COUNTER_NEVER_DELETE" type="string" default="unset">
+  Set to `1` to disable delete operations. Attempting `-delete -yes` exits with:
+  ```
+  Error: never delete enabled
+  ```
+</ParamField>
+
+<ParamField path="COUNTER_NEVER_SET_TO" type="string" default="unset">
+  Set to `1` to disable the `-set` flag. When set, any `-set N` invocation is silently ignored and the counter is printed unchanged.
+</ParamField>
+
+## Inspecting resolved values
+
+Run `counter -env` to print every `COUNTER_*` variable with its currently resolved value:
+
+```bash
+counter -env
+```
+
+Example output from a default environment:
+
+```
+COUNTER_USE_FORCE=false
+COUNTER_NEVER_ADD=false
+COUNTER_NEVER_RESET=false
+COUNTER_NEVER_DELETE=false
+COUNTER_NEVER_SET_TO=false
+COUNTER_NEVER_SUBTRACT=false
+COUNTER_DIR=/tmp/.counters
+COUNTER_QUANTITY=1
+```
+
+Example output after exporting several variables:
+
+```bash
+export COUNTER_DIR="/home/alice/.counters"
+export COUNTER_USE_FORCE=1
+export COUNTER_QUANTITY=5
+counter -env
+```
+
+```
+COUNTER_USE_FORCE=true
+COUNTER_NEVER_ADD=false
+COUNTER_NEVER_RESET=false
+COUNTER_NEVER_DELETE=false
+COUNTER_NEVER_SET_TO=false
+COUNTER_NEVER_SUBTRACT=false
+COUNTER_DIR=/home/alice/.counters
+COUNTER_QUANTITY=5
+```
+
+## Persisting variables in your shell profile
+
+Add exports to `~/.bashrc` or `~/.zshrc` to make settings permanent:
+
+```bash
+# ~/.bashrc or ~/.zshrc
+
+export COUNTER_DIR="/home/$USER/.counters"
+export COUNTER_USE_FORCE=1
+export COUNTER_ALWAYS_YES=1
+```
+
+Reload your shell after editing:
+
+```bash
+source ~/.bashrc
+# or
+source ~/.zshrc
+```
+
+## Realistic session example
+
+This session demonstrates using multiple env vars together:
+
+```bash
+# Configure a persistent counter directory and step size
+export COUNTER_DIR="/home/alice/.counters"
+export COUNTER_USE_FORCE=1
+export COUNTER_QUANTITY=3
+
+# First invocation: directory is created automatically
+counter -name downloads
+# 0
+
+counter -name downloads -add
+# 3
+
+counter -name downloads -add
+# 6
+
+counter -name downloads -sub
+# 3
+
+# Override the quantity for one call without changing the env var
+counter -name downloads -add -q 10
+# 13
+
+# Confirm current environment
+counter -env
+```

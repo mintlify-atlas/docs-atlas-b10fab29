@@ -1,0 +1,151 @@
+---
+title: "Locked-down environments"
+description: "Use COUNTER_NEVER_* environment variables to permanently disable specific counter operations."
+---
+
+Counter's `COUNTER_NEVER_*` variables let you harden a counter installation so that specific operations are permanently unavailable. This is useful in shared environments, CI pipelines, or anywhere you want to enforce invariants on how counters can be modified.
+
+<Warning>
+  `COUNTER_NEVER_*` guards are enforced unconditionally. Setting `COUNTER_ALWAYS_YES=1` does **not** bypass them. A blocked operation exits with an error or silently no-ops regardless of any other flags or env vars.
+</Warning>
+
+## Common configurations
+
+### Append-only counter
+
+The counter can only grow. Subtract, reset, delete, and set-to are all disabled.
+
+```bash
+export COUNTER_NEVER_SUBTRACT=1
+export COUNTER_NEVER_RESET=1
+export COUNTER_NEVER_DELETE=1
+export COUNTER_NEVER_SET_TO=1
+```
+
+Use case: cumulative event counters, audit logs, monotonic sequence numbers.
+
+### Subtract-only counter
+
+The counter can only shrink. Add is disabled; reset and delete are also blocked.
+
+```bash
+export COUNTER_NEVER_ADD=1
+export COUNTER_NEVER_RESET=1
+export COUNTER_NEVER_DELETE=1
+```
+
+Use case: countdown timers, available-seat trackers, quota depletion counters.
+
+### Read-only counter
+
+No modifications are permitted. Every operation that would change the value is blocked.
+
+```bash
+export COUNTER_NEVER_ADD=1
+export COUNTER_NEVER_SUBTRACT=1
+export COUNTER_NEVER_RESET=1
+export COUNTER_NEVER_DELETE=1
+export COUNTER_NEVER_SET_TO=1
+```
+
+Use case: publishing a counter value for inspection while preventing any process from altering it.
+
+## Error messages for blocked operations
+
+| Variable | Operation attempted | Behavior |
+|---|---|---|
+| `COUNTER_NEVER_DELETE=1` | `counter -name x -delete -yes` | Exits with `Error: never delete enabled` |
+| `COUNTER_NEVER_RESET=1` | `counter -name x -reset -yes` | Exits with `Error: reset operation is disabled by the environment variable` |
+| `COUNTER_NEVER_ADD=1` | `counter -name x -add` | Silently returns current value, no error |
+| `COUNTER_NEVER_SUBTRACT=1` | `counter -name x -sub` | Silently returns current value, no error |
+| `COUNTER_NEVER_SET_TO=1` | `counter -name x -set 100` | Silently returns current value, no error |
+
+### COUNTER_NEVER_ADD behavior in detail
+
+When `COUNTER_NEVER_ADD=1`, `-add` is a no-op that prints the unchanged counter. Subtract still works:
+
+```bash
+export COUNTER_NEVER_ADD=1
+
+counter -name subscribers
+# 0
+
+counter -name subscribers -add
+# 0  (no change)
+
+counter -name subscribers -add
+# 0  (still no change)
+
+counter -name subscribers -sub
+# -1  (subtract still works)
+
+counter -name subscribers -sub
+# -2
+
+counter -name subscribers -add
+# -2  (add continues to be blocked)
+
+unset COUNTER_NEVER_ADD
+counter -name subscribers -add
+# -1  (add resumes after unset)
+```
+
+## Setting up a locked-down environment
+
+<Steps>
+  <Step title="Add the COUNTER_NEVER_* exports to your shell profile">
+    Open `~/.bashrc` (bash) or `~/.zshrc` (zsh) and add the variables for the configuration you want:
+
+    ```bash
+    # Append-only example
+    export COUNTER_NEVER_SUBTRACT=1
+    export COUNTER_NEVER_RESET=1
+    export COUNTER_NEVER_DELETE=1
+    export COUNTER_NEVER_SET_TO=1
+    ```
+  </Step>
+
+  <Step title="Reload your shell profile">
+    ```bash
+    source ~/.bashrc
+    # or
+    source ~/.zshrc
+    ```
+  </Step>
+
+  <Step title="Verify with counter -env">
+    Confirm that Counter sees the variables as active:
+
+    ```bash
+    counter -env
+    ```
+
+    Expected output for the append-only configuration:
+
+    ```
+    COUNTER_NEVER_SUBTRACT=true
+    COUNTER_NEVER_RESET=true
+    COUNTER_NEVER_DELETE=true
+    COUNTER_NEVER_SET_TO=true
+    COUNTER_NEVER_ADD=false
+    COUNTER_USE_FORCE=false
+    COUNTER_ALWAYS_YES=false
+    COUNTER_DIR=/tmp/.counters
+    COUNTER_QUANTITY=1
+    ```
+  </Step>
+
+  <Step title="Test the restrictions">
+    Try a blocked operation to confirm it is rejected:
+
+    ```bash
+    # Append-only: subtract should be blocked
+    counter -name test -sub
+    # (silently returns current value)
+
+    # Append-only: reset should produce an error
+    counter -name test -reset -yes
+    # Error: reset operation is disabled by the environment variable
+    ```
+  </Step>
+</Steps>

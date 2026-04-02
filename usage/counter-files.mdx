@@ -1,0 +1,102 @@
+---
+title: "Counter files"
+description: "Use -file to point directly to a file path as counter storage instead of relying on auto-generated named counter files."
+---
+
+The `-file` flag (short: `-f`) lets you specify an exact file path to use as a counter. This is useful when you want the counter stored at a known, stable location.
+
+```bash
+counter -file /home/alice/.counters/mycount -add
+# 1
+
+counter -file /home/alice/.counters/mycount
+# 1
+```
+
+<Tip>
+  Use absolute paths with `-file` to avoid ambiguity. Relative paths are resolved relative to the counter directory (`-dir` or `COUNTER_DIR`), which can change between invocations.
+</Tip>
+
+## Absolute vs. relative paths
+
+If the path passed to `-file` starts with `/`, it is used as-is. If it does not start with `/`, it is treated as relative to the counter directory:
+
+```bash
+# Absolute path — used directly
+counter -file /var/lib/myapp/requests -add
+
+# Relative path — resolved as /tmp/.counters/requests
+counter -file requests -add
+```
+
+## Symlink support
+
+`counter` resolves symlinks for both `-dir` and `-file` using `filepath.EvalSymlinks` before any read or write. This means you can safely point a symlink at a counter file and `counter` will follow it transparently.
+
+```bash
+ln -s /data/counters/events /tmp/events-counter
+counter -file /tmp/events-counter -add
+# follows the symlink to /data/counters/events
+```
+
+## How `-file` and `-name` interact
+
+When both `-file` and `-name` are provided, `-name` takes precedence in path construction — the file path is derived from the name, and `-file` is ignored for locating the counter:
+
+```go
+// From counter.go
+if counterFile == DefaultCounterFile {
+    counterFile = filepath.Join(counterDir, generateCounterFileName(counterName))
+} else {
+    if counterName == "" {
+        if counterFile[0] != '/' {
+            counterFile = filepath.Join(counterDir, counterFile)
+        }
+    } else {
+        counterFile = filepath.Join(counterDir, counterName)
+    }
+}
+```
+
+In practice: pass either `-name` or `-file`, not both.
+
+## Requiring `-name` or `-file`
+
+Every invocation must include either `-name` or `-file`. If neither is provided, Counter exits with:
+
+```
+Error: -name or -file is required
+```
+
+There is no implicit default counter file. Use `-name` for a named counter or `-file` for a specific path.
+
+## Counter file format
+
+A counter file contains a single `int64` value written as a plain decimal string with no trailing newline:
+
+```
+1000
+```
+
+You can inspect the raw value directly:
+
+```bash
+cat /tmp/.counters/.named.c17be803540fe11391c1714f.counter
+# 1000
+```
+
+## Read-only protection
+
+After every write, `counter` sets the file to read-only (mode `0444`) using `setImmutable`. This prevents accidental overwriting by other tools.
+
+Before writing again, `counter` temporarily changes permissions to `0600`, performs the write, then restores the original mode. The `-delete` operation also calls `unsetImmutable` before calling `os.Remove`.
+
+```go
+// Simplified from counter.go
+_ = os.Chmod(counterFile, 0600)          // make writable
+file, _ := os.OpenFile(counterFile, ...)  // open for writing
+writeCounter(counterFile, counter, file)  // write new value
+_ = os.Chmod(counterFile, info.Mode())   // restore read-only
+```
+
+You do not need to manage file permissions manually.
